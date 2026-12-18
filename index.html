@@ -8,8 +8,6 @@
 <style>
 .rt{--rt-c0:var(--color-fg);--rt-c1:var(--color-warn);--rt-gap:color-mix(in srgb,var(--color-fg) 7%,transparent);--rt-tint:color-mix(in srgb,var(--rt-c1) 16%,transparent);display:flex;flex-direction:column;gap:var(--cds-gap-lg);font-family:var(--font-sans);color:var(--color-fg)}
 .rt-h1{font-family:var(--font-serif);font-weight:400;font-size:var(--cds-font-size-title);line-height:1.2;margin:0}
-.rt-lede{margin:var(--cds-gap-sm) 0 0;max-width:62ch;font-size:var(--cds-font-size-body);line-height:1.5}
-.rt-lede b{font-weight:var(--cds-font-weight-medium);font-variant-numeric:tabular-nums}
 .rt-controls{display:flex;flex-wrap:wrap;gap:var(--cds-gap-sm) var(--cds-gap-md);align-items:center;margin-top:var(--cds-gap-md)}
 .rt-toggle{display:inline-flex;align-items:center;gap:var(--cds-gap-sm);font:inherit;font-size:var(--cds-font-size-caption);color:var(--color-fg);background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:999px;padding:6px 12px 6px 8px;cursor:pointer}
 .rt-toggle:focus-visible{outline:2px solid var(--rt-c1);outline-offset:2px}
@@ -24,8 +22,8 @@
 .rt.is-hl .rt-sw-book{background:var(--cds-chart-muted)}
 .rt-sw-pres{background:var(--rt-c1)}
 .rt:not(.is-hl) .rt-lg-pres{display:none}
-.rt-sw-approx{background:transparent;border:1.5px solid var(--color-fg-muted)}
-.rt-sw-again{background:transparent;border:1.5px dashed var(--color-fg-muted)}
+.rt-sw-again{background:transparent;border:1.5px solid var(--rt-c0)}
+.rt.is-hl .rt-sw-again{border-color:var(--cds-chart-muted)}
 .rt-sw-gap{width:16px;border-radius:2px;background:var(--rt-gap);border:1px solid var(--color-border-line)}
 .rt-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);min-width:0}
 .rt-h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0}
@@ -38,9 +36,8 @@
 .rt-gaplabel{font-size:var(--cds-font-size-caption);fill:var(--color-fg-muted)}
 .rt-dot{fill:var(--rt-c0);stroke:var(--rt-c0);stroke-width:1}
 .rt.is-hl .rt-dot{fill:var(--cds-chart-muted);stroke:var(--cds-chart-muted)}
-.rt .rt-dot.is-approx{fill:var(--color-panel)}
 .rt.is-hl .rt-dot.is-pres{fill:var(--rt-c1);stroke:var(--rt-c1);stroke-width:2.5}
-.rt .rt-dot.is-again{fill:none;stroke-dasharray:2 1.5;stroke-width:1.25}
+.rt .rt-dot.is-again{fill:none;stroke-width:1.5}
 .rt.is-hl .rt-dot.is-again.is-pres{fill:none;stroke:var(--rt-c1);stroke-width:1.75}
 .rt-tip{position:absolute;z-index:2;pointer-events:none;max-width:240px;background:var(--cds-surface-popover);border:1px solid var(--color-border-line);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:8px 10px;font-size:var(--cds-font-size-caption);line-height:1.35}
 .rt-tip[hidden]{display:none}
@@ -61,12 +58,12 @@
 .rt-item{position:relative;display:grid;grid-template-columns:3.6em minmax(0,1fr);column-gap:10px;padding:4px 8px;border-radius:var(--cds-radius);line-height:1.4}
 .rt-item::before{content:"";position:absolute;left:-20px;top:10px;width:8px;height:8px;border-radius:50%;box-sizing:border-box;background:var(--rt-c0);border:1.5px solid var(--rt-c0)}
 .rt.is-hl .rt-item::before{background:var(--cds-chart-muted);border-color:var(--cds-chart-muted)}
-.rt .rt-item.is-approx::before{background:var(--color-panel)}
 .rt.is-hl .rt-item.is-pres{background:var(--rt-tint)}
 .rt.is-hl .rt-item.is-pres::before{background:var(--rt-c1);border-color:var(--rt-c1);width:10px;height:10px;left:-21px;top:9px}
 .rt-item.is-again{color:var(--color-fg-muted)}
 .rt-item.is-again .rt-title{font-weight:400}
-.rt .rt-item.is-again::before{background:var(--color-panel);border-style:dashed}
+.rt .rt-item.is-again::before{background:var(--color-panel)}
+.rt.is-hl .rt-item.is-again.is-pres::before{background:var(--color-panel)}
 .rt-again{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
 .rt-date{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);font-variant-numeric:tabular-nums;padding-top:2px;white-space:nowrap}
 .rt-title{font-weight:var(--cds-font-weight-medium)}
@@ -83,13 +80,11 @@
 <div class="rt is-hl" id="rt">
   <header id="summary" data-embeddable>
     <h1 class="rt-h1">My reading timeline</h1>
-    <p class="rt-lede" data-read lang="en"><b data-draw="nBooks" data-source="stats" data-field="books" data-row="0" class="dash-skeleton">—</b> books from <span data-draw="first" data-source="stats" data-field="first" data-row="0" class="dash-skeleton">—</span> to <span data-draw="last" data-source="stats" data-field="last" data-row="0" class="dash-skeleton">—</span>, and <b data-draw="nPresBooks" data-source="stats" data-field="presBooks" data-row="0" class="dash-skeleton">—</b> of them are about a president. Your longest podcast stretch lasted <b data-draw="gapLen" data-source="stats" data-field="longestGap" data-row="0" class="dash-skeleton">—</b> months, from <span data-draw="gapSpan" data-source="stats" data-field="longestFrom" data-row="0" class="dash-skeleton">—</span>.</p>
     <div class="rt-controls">
       <button type="button" class="rt-toggle" aria-pressed="true"><span class="rt-switch" aria-hidden="true"></span>Highlight presidential books</button>
       <ul class="rt-legend">
         <li><span class="rt-sw rt-sw-book"></span>Book</li>
         <li class="rt-lg-pres"><span class="rt-sw rt-sw-pres"></span>About a president</li>
-        <li><span class="rt-sw rt-sw-approx"></span>No exact finish date (estimated, or logged later)</li>
         <li><span class="rt-sw rt-sw-again"></span>Read again</li>
         <li><span class="rt-sw rt-sw-gap"></span>Podcast stretch: 4 or more months with no book</li>
       </ul>
@@ -160,7 +155,7 @@
     <div class="rt-list dash-skeleton" data-draw="timeline" data-source="books again gaps byYear"></div>
   </section>
 </div>
-<p class="site-foot">Book data: <code>data/books.csv</code>. Dates marked as estimated or with no finish date are shown as hollow dots.</p>
+<p class="site-foot">Book data: <code>data/books.csv</code>.</p>
 </main>
 <script src="vendor/d3.v7.min.js"></script>
 <script src="js/dash.js"></script>
@@ -279,9 +274,7 @@ window.rt = (() => {
   const fMon = d3.utcFormat('%b');
   const fFull = d3.utcFormat('%b %-d, %Y');
   const fMY = d3.utcFormat('%b %Y');
-  const isApprox = (d) => d.DateNote === 'logged' || d.DateNote === 'estimated';
-  const isEst = (d) => d.DateNote === 'estimated';
-  const monthOnly = (d) => d.DateNote === 'month' || isEst(d);
+  const monthOnly = (d) => d.DateNote === 'month' || d.DateNote === 'estimated';
   const short = (d) => (monthOnly(d) ? fMon(parse(d.Date)) : fDay(parse(d.Date)));
   const full = (d) => (monthOnly(d) ? fMY(parse(d.Date)) : fFull(parse(d.Date)));
   const my = (s) => (s ? fMY(parse(s)) : '—');
@@ -310,7 +303,7 @@ window.rt = (() => {
     tip.append(span('rt-tip-t', d.Title));
     if (d.Author) tip.append(span('rt-tip-m', d.Author));
     if (d.again) tip.append(span('rt-tip-m', `Read again: ${againDate(d)}`));
-    else tip.append(span('rt-tip-m', isApprox(d) ? (isEst(d) ? `About ${full(d)} (estimated)` : `Logged ${full(d)} (no finish date)`) : full(d)));
+    else tip.append(span('rt-tip-m', full(d)));
     if (d.President) {
       const t = span('rt-tag', d.President);
       t.style.marginTop = '4px';
@@ -319,7 +312,7 @@ window.rt = (() => {
   };
   const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
   const split = (v) => String(v || '').split(/;|\//).map((s) => s.trim()).filter(Boolean);
-  return {parse, isApprox, monthOnly, short, full, my, enc, msg, span, mark, fillTip, norm, split, againDate, fDay, fMon};
+  return {parse, monthOnly, short, full, my, enc, msg, span, mark, fillTip, norm, split, againDate, fDay, fMon};
 })();
 
 document.querySelectorAll('.rt').forEach((root) => {
@@ -374,13 +367,7 @@ dash.onData(() => {
     const r = stat();
     el.textContent = r ? String(f(r)) : '—';
   });
-  txt('nBooks', (r) => d3.format(',')(r.books));
-  txt('first', (r) => rt.my(r.first));
-  txt('last', (r) => rt.my(r.last));
-  txt('nPresBooks', (r) => r.presBooks);
   txt('nPresidents', (r) => r.presidents);
-  txt('gapLen', (r) => r.longestGap);
-  txt('gapSpan', (r) => (r.longestFrom ? `${rt.my(r.longestFrom)} to ${rt.my(r.longestTo)}` : '—'));
 })();
 </script>
 
@@ -487,7 +474,7 @@ dash.draw('overview', (el) => {
     list.forEach((d, i) => pts.push({d, x: x0 + (i % per) * step, y: yTop.get(y) + 5 + dot / 2 + Math.floor(i / per) * step}));
   }
   svg.append('g').selectAll('circle').data(pts).join('circle')
-    .attr('class', (p) => `rt-dot${p.d.President ? ' is-pres' : ''}${p.d.again ? ' is-again' : rt.isApprox(p.d) ? ' is-approx' : ''}`)
+    .attr('class', (p) => `rt-dot${p.d.President ? ' is-pres' : ''}${p.d.again ? ' is-again' : ''}`)
     .attr('cx', (p) => p.x)
     .attr('cy', (p) => p.y)
     .attr('r', dot / 2 - 0.5);
@@ -604,7 +591,7 @@ dash.draw('timeline', (el) => {
     }
     const d = ev.d;
     const li = document.createElement('li');
-    li.className = `rt-item${d.President ? ' is-pres' : ''}${rt.isApprox(d) ? ' is-approx' : ''}`;
+    li.className = `rt-item${d.President ? ' is-pres' : ''}`;
     const dt = rt.mark(rt.span('rt-date', rt.short(d)), 'Date', d);
     const body = rt.span('rt-body');
     body.append(rt.mark(rt.span('rt-title', d.Title), 'Title', d));
