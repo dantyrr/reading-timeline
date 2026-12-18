@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My reading timeline</title>
+<link rel="stylesheet" href="css/theme.css">
+<style>
+.rt{--rt-c0:var(--color-fg);--rt-c1:var(--color-warn);--rt-gap:color-mix(in srgb,var(--color-fg) 7%,transparent);--rt-tint:color-mix(in srgb,var(--rt-c1) 16%,transparent);display:flex;flex-direction:column;gap:var(--cds-gap-lg);font-family:var(--font-sans);color:var(--color-fg)}
+.rt-h1{font-family:var(--font-serif);font-weight:400;font-size:var(--cds-font-size-title);line-height:1.2;margin:0}
+.rt-lede{margin:var(--cds-gap-sm) 0 0;max-width:62ch;font-size:var(--cds-font-size-body);line-height:1.5}
+.rt-lede b{font-weight:var(--cds-font-weight-medium);font-variant-numeric:tabular-nums}
+.rt-controls{display:flex;flex-wrap:wrap;gap:var(--cds-gap-sm) var(--cds-gap-md);align-items:center;margin-top:var(--cds-gap-md)}
+.rt-toggle{display:inline-flex;align-items:center;gap:var(--cds-gap-sm);font:inherit;font-size:var(--cds-font-size-caption);color:var(--color-fg);background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:999px;padding:6px 12px 6px 8px;cursor:pointer}
+.rt-toggle:focus-visible{outline:2px solid var(--rt-c1);outline-offset:2px}
+.rt-switch{width:26px;height:16px;border-radius:8px;background:var(--color-border-line);position:relative;flex:none}
+.rt-switch::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--color-bg)}
+.rt-toggle[aria-pressed="true"] .rt-switch{background:var(--rt-c1)}
+.rt-toggle[aria-pressed="true"] .rt-switch::after{left:12px}
+@media (prefers-reduced-motion:no-preference){.rt-switch::after{transition:left var(--cds-dur-slow) var(--cds-ease-out)}}
+.rt-legend{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:var(--cds-gap-xs) var(--cds-gap-md);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.rt-legend li{display:inline-flex;align-items:center;gap:6px}
+.rt-sw{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none;background:var(--rt-c0);box-sizing:border-box}
+.rt.is-hl .rt-sw-book{background:var(--cds-chart-muted)}
+.rt-sw-pres{background:var(--rt-c1)}
+.rt:not(.is-hl) .rt-lg-pres{display:none}
+.rt-sw-approx{background:transparent;border:1.5px solid var(--color-fg-muted)}
+.rt-sw-again{background:transparent;border:1.5px dashed var(--color-fg-muted)}
+.rt-sw-gap{width:16px;border-radius:2px;background:var(--rt-gap);border:1px solid var(--color-border-line)}
+.rt-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);min-width:0}
+.rt-h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0}
+.rt-sub{margin:4px 0 var(--cds-gap-md);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.rt-chart{position:relative;min-height:320px}
+.rt-svg{display:block;overflow:visible;touch-action:manipulation}
+.rt-axis{font-size:var(--cds-font-size-caption);fill:var(--cds-text-secondary);font-variant-numeric:tabular-nums}
+.rt-sep{stroke:var(--cds-chart-grid)}
+.rt-gaprect{fill:var(--rt-gap)}
+.rt-gaplabel{font-size:var(--cds-font-size-caption);fill:var(--color-fg-muted)}
+.rt-dot{fill:var(--rt-c0);stroke:var(--rt-c0);stroke-width:1}
+.rt.is-hl .rt-dot{fill:var(--cds-chart-muted);stroke:var(--cds-chart-muted)}
+.rt .rt-dot.is-approx{fill:var(--color-panel)}
+.rt.is-hl .rt-dot.is-pres{fill:var(--rt-c1);stroke:var(--rt-c1);stroke-width:2.5}
+.rt .rt-dot.is-again{fill:none;stroke-dasharray:2 1.5;stroke-width:1.25}
+.rt.is-hl .rt-dot.is-again.is-pres{fill:none;stroke:var(--rt-c1);stroke-width:1.75}
+.rt-tip{position:absolute;z-index:2;pointer-events:none;max-width:240px;background:var(--cds-surface-popover);border:1px solid var(--color-border-line);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:8px 10px;font-size:var(--cds-font-size-caption);line-height:1.35}
+.rt-tip[hidden]{display:none}
+.rt-tip-t{display:block;font-weight:var(--cds-font-weight-medium);color:var(--color-fg)}
+.rt-tip-m{display:block;color:var(--cds-text-secondary)}
+.rt-msg{margin:0;padding:var(--cds-pad-md) 0;color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+.rt-pres-grid{list-style:none;margin:var(--cds-gap-md) 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.rt-pres{display:flex;gap:6px;align-items:baseline;padding:6px 8px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);min-width:0}
+.rt-pres-n{font-variant-numeric:tabular-nums;opacity:.75;flex:none}
+.rt-pres-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rt-pres.is-covered{background:var(--rt-tint);border-color:var(--rt-c1);color:var(--color-fg)}
+.rt-list{min-height:200px}
+.rt-year{margin-top:var(--cds-gap-lg)}
+.rt-year:first-child{margin-top:var(--cds-gap-sm)}
+.rt-year-h{display:flex;align-items:baseline;gap:8px;font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0 0 var(--cds-gap-sm)}
+.rt-year-n{font-size:var(--cds-font-size-caption);font-weight:400;color:var(--color-fg-muted);font-variant-numeric:tabular-nums}
+.rt-items{list-style:none;margin:0 0 0 5px;padding:0 0 0 14px;border-left:2px solid var(--color-border-line)}
+.rt-item{position:relative;display:grid;grid-template-columns:3.6em minmax(0,1fr);column-gap:10px;padding:4px 8px;border-radius:var(--cds-radius);line-height:1.4}
+.rt-item::before{content:"";position:absolute;left:-20px;top:10px;width:8px;height:8px;border-radius:50%;box-sizing:border-box;background:var(--rt-c0);border:1.5px solid var(--rt-c0)}
+.rt.is-hl .rt-item::before{background:var(--cds-chart-muted);border-color:var(--cds-chart-muted)}
+.rt .rt-item.is-approx::before{background:var(--color-panel)}
+.rt.is-hl .rt-item.is-pres{background:var(--rt-tint)}
+.rt.is-hl .rt-item.is-pres::before{background:var(--rt-c1);border-color:var(--rt-c1);width:10px;height:10px;left:-21px;top:9px}
+.rt-item.is-again{color:var(--color-fg-muted)}
+.rt-item.is-again .rt-title{font-weight:400}
+.rt .rt-item.is-again::before{background:var(--color-panel);border-style:dashed}
+.rt-again{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.rt-date{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);font-variant-numeric:tabular-nums;padding-top:2px;white-space:nowrap}
+.rt-title{font-weight:var(--cds-font-weight-medium)}
+.rt-author{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+.rt-tag{display:inline-block;font-size:var(--cds-font-size-caption);padding:0 7px;border-radius:999px;border:1px solid var(--rt-c1);color:var(--color-fg);white-space:nowrap}
+.rt:not(.is-hl) .rt-tag{display:none}
+.rt-gap{margin:6px 0 6px -14px;padding:8px 12px;border-radius:var(--cds-radius);background:var(--rt-gap);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.rt-gap b{font-weight:var(--cds-font-weight-medium);color:var(--color-fg)}
+</style>
+</head>
+<body>
+<main>
+<p class="site-note" id="file-note" hidden>This page can't read <code>data/books.csv</code> when it's opened straight from your disk. In this folder, run <code>python3 -m http.server 8000</code>, then open <a href="http://localhost:8000">http://localhost:8000</a>.</p>
+<div class="rt is-hl" id="rt">
+  <header id="summary" data-embeddable>
+    <h1 class="rt-h1">My reading timeline</h1>
+    <p class="rt-lede" data-read lang="en"><b data-draw="nBooks" data-source="stats" data-field="books" data-row="0" class="dash-skeleton">—</b> books from <span data-draw="first" data-source="stats" data-field="first" data-row="0" class="dash-skeleton">—</span> to <span data-draw="last" data-source="stats" data-field="last" data-row="0" class="dash-skeleton">—</span>, and <b data-draw="nPresBooks" data-source="stats" data-field="presBooks" data-row="0" class="dash-skeleton">—</b> of them are about a president. Your longest podcast stretch lasted <b data-draw="gapLen" data-source="stats" data-field="longestGap" data-row="0" class="dash-skeleton">—</b> months, from <span data-draw="gapSpan" data-source="stats" data-field="longestFrom" data-row="0" class="dash-skeleton">—</span>.</p>
+    <div class="rt-controls">
+      <button type="button" class="rt-toggle" aria-pressed="true"><span class="rt-switch" aria-hidden="true"></span>Highlight presidential books</button>
+      <ul class="rt-legend">
+        <li><span class="rt-sw rt-sw-book"></span>Book</li>
+        <li class="rt-lg-pres"><span class="rt-sw rt-sw-pres"></span>About a president</li>
+        <li><span class="rt-sw rt-sw-approx"></span>No exact finish date (estimated, or logged later)</li>
+        <li><span class="rt-sw rt-sw-again"></span>Read again</li>
+        <li><span class="rt-sw rt-sw-gap"></span>Podcast stretch: 4 or more months with no book</li>
+      </ul>
+    </div>
+  </header>
+
+  <section class="rt-card" id="overview" data-embeddable>
+    <h2 class="rt-h2">Books by month</h2>
+    <p class="rt-sub">Each dot is a book. Point at or tap a dot to see which one.</p>
+    <div class="rt-chart dash-skeleton" data-draw="overview" data-source="books again gaps"></div>
+  </section>
+
+  <section class="rt-card" id="presidents" data-embeddable>
+    <h2 class="rt-h2"><span data-draw="nPresidents" data-source="stats" data-field="presidents" data-row="0" class="dash-skeleton">—</span> of 45 presidents covered</h2>
+    <p class="rt-sub">To add one, put the president's name in the President column of <code>data/books.csv</code>.</p>
+    <ol class="rt-pres-grid" data-source="books" aria-label="Presidents, lit when you've read a book about them">
+      <li class="rt-pres" data-p="george washington"><span class="rt-pres-n">1</span><span class="rt-pres-name">Washington</span></li>
+      <li class="rt-pres" data-p="john adams"><span class="rt-pres-n">2</span><span class="rt-pres-name">J. Adams</span></li>
+      <li class="rt-pres" data-p="thomas jefferson"><span class="rt-pres-n">3</span><span class="rt-pres-name">Jefferson</span></li>
+      <li class="rt-pres" data-p="james madison"><span class="rt-pres-n">4</span><span class="rt-pres-name">Madison</span></li>
+      <li class="rt-pres" data-p="james monroe"><span class="rt-pres-n">5</span><span class="rt-pres-name">Monroe</span></li>
+      <li class="rt-pres" data-p="john quincy adams"><span class="rt-pres-n">6</span><span class="rt-pres-name">J. Q. Adams</span></li>
+      <li class="rt-pres" data-p="andrew jackson"><span class="rt-pres-n">7</span><span class="rt-pres-name">Jackson</span></li>
+      <li class="rt-pres" data-p="martin van buren"><span class="rt-pres-n">8</span><span class="rt-pres-name">Van Buren</span></li>
+      <li class="rt-pres" data-p="william henry harrison"><span class="rt-pres-n">9</span><span class="rt-pres-name">W. H. Harrison</span></li>
+      <li class="rt-pres" data-p="john tyler"><span class="rt-pres-n">10</span><span class="rt-pres-name">Tyler</span></li>
+      <li class="rt-pres" data-p="james k polk"><span class="rt-pres-n">11</span><span class="rt-pres-name">Polk</span></li>
+      <li class="rt-pres" data-p="zachary taylor"><span class="rt-pres-n">12</span><span class="rt-pres-name">Taylor</span></li>
+      <li class="rt-pres" data-p="millard fillmore"><span class="rt-pres-n">13</span><span class="rt-pres-name">Fillmore</span></li>
+      <li class="rt-pres" data-p="franklin pierce"><span class="rt-pres-n">14</span><span class="rt-pres-name">Pierce</span></li>
+      <li class="rt-pres" data-p="james buchanan"><span class="rt-pres-n">15</span><span class="rt-pres-name">Buchanan</span></li>
+      <li class="rt-pres" data-p="abraham lincoln"><span class="rt-pres-n">16</span><span class="rt-pres-name">Lincoln</span></li>
+      <li class="rt-pres" data-p="andrew johnson"><span class="rt-pres-n">17</span><span class="rt-pres-name">A. Johnson</span></li>
+      <li class="rt-pres" data-p="ulysses s grant"><span class="rt-pres-n">18</span><span class="rt-pres-name">Grant</span></li>
+      <li class="rt-pres" data-p="rutherford b hayes"><span class="rt-pres-n">19</span><span class="rt-pres-name">Hayes</span></li>
+      <li class="rt-pres" data-p="james a garfield"><span class="rt-pres-n">20</span><span class="rt-pres-name">Garfield</span></li>
+      <li class="rt-pres" data-p="chester a arthur"><span class="rt-pres-n">21</span><span class="rt-pres-name">Arthur</span></li>
+      <li class="rt-pres" data-p="grover cleveland"><span class="rt-pres-n">22/24</span><span class="rt-pres-name">Cleveland</span></li>
+      <li class="rt-pres" data-p="benjamin harrison"><span class="rt-pres-n">23</span><span class="rt-pres-name">B. Harrison</span></li>
+      <li class="rt-pres" data-p="william mckinley"><span class="rt-pres-n">25</span><span class="rt-pres-name">McKinley</span></li>
+      <li class="rt-pres" data-p="theodore roosevelt"><span class="rt-pres-n">26</span><span class="rt-pres-name">T. Roosevelt</span></li>
+      <li class="rt-pres" data-p="william howard taft"><span class="rt-pres-n">27</span><span class="rt-pres-name">Taft</span></li>
+      <li class="rt-pres" data-p="woodrow wilson"><span class="rt-pres-n">28</span><span class="rt-pres-name">Wilson</span></li>
+      <li class="rt-pres" data-p="warren g harding"><span class="rt-pres-n">29</span><span class="rt-pres-name">Harding</span></li>
+      <li class="rt-pres" data-p="calvin coolidge"><span class="rt-pres-n">30</span><span class="rt-pres-name">Coolidge</span></li>
+      <li class="rt-pres" data-p="herbert hoover"><span class="rt-pres-n">31</span><span class="rt-pres-name">Hoover</span></li>
+      <li class="rt-pres" data-p="franklin d roosevelt"><span class="rt-pres-n">32</span><span class="rt-pres-name">F. D. Roosevelt</span></li>
+      <li class="rt-pres" data-p="harry s truman"><span class="rt-pres-n">33</span><span class="rt-pres-name">Truman</span></li>
+      <li class="rt-pres" data-p="dwight d eisenhower"><span class="rt-pres-n">34</span><span class="rt-pres-name">Eisenhower</span></li>
+      <li class="rt-pres" data-p="john f kennedy"><span class="rt-pres-n">35</span><span class="rt-pres-name">Kennedy</span></li>
+      <li class="rt-pres" data-p="lyndon b johnson"><span class="rt-pres-n">36</span><span class="rt-pres-name">L. B. Johnson</span></li>
+      <li class="rt-pres" data-p="richard nixon"><span class="rt-pres-n">37</span><span class="rt-pres-name">Nixon</span></li>
+      <li class="rt-pres" data-p="gerald ford"><span class="rt-pres-n">38</span><span class="rt-pres-name">Ford</span></li>
+      <li class="rt-pres" data-p="jimmy carter"><span class="rt-pres-n">39</span><span class="rt-pres-name">Carter</span></li>
+      <li class="rt-pres" data-p="ronald reagan"><span class="rt-pres-n">40</span><span class="rt-pres-name">Reagan</span></li>
+      <li class="rt-pres" data-p="george h w bush"><span class="rt-pres-n">41</span><span class="rt-pres-name">G. H. W. Bush</span></li>
+      <li class="rt-pres" data-p="bill clinton"><span class="rt-pres-n">42</span><span class="rt-pres-name">Clinton</span></li>
+      <li class="rt-pres" data-p="george w bush"><span class="rt-pres-n">43</span><span class="rt-pres-name">G. W. Bush</span></li>
+      <li class="rt-pres" data-p="barack obama"><span class="rt-pres-n">44</span><span class="rt-pres-name">Obama</span></li>
+      <li class="rt-pres" data-p="donald trump"><span class="rt-pres-n">45/47</span><span class="rt-pres-name">Trump</span></li>
+      <li class="rt-pres" data-p="joe biden"><span class="rt-pres-n">46</span><span class="rt-pres-name">Biden</span></li>
+    </ol>
+  </section>
+
+  <section class="rt-card" id="timeline" data-embeddable>
+    <h2 class="rt-h2">Every book, oldest first</h2>
+    <p class="rt-sub">Shaded bands are the stretches when you were listening to podcasts instead.</p>
+    <div class="rt-list dash-skeleton" data-draw="timeline" data-source="books again gaps byYear"></div>
+  </section>
+</div>
+<p class="site-foot">Book data: <code>data/books.csv</code>. Dates marked as estimated or with no finish date are shown as hollow dots.</p>
+</main>
+<script src="vendor/d3.v7.min.js"></script>
+<script src="js/dash.js"></script>
+<script>
+dash.loader('books', {
+  description: 'Reads data/books.csv: title, author, date, date note, read-again dates and president for each book marked Read.',
+  fn: async ({answer, read}) => {
+    const r = await read.sheet(answer, {columns: ['Title', 'Author', 'Date', 'Date note', 'Read again', 'Status', 'President']});
+    const iso = (v) => {
+      if (v == null || v === '') return null;
+      if (v instanceof Date) return v.toISOString().slice(0, 10);
+      if (typeof v === 'object' && v.date) return String(v.date).slice(0, 10);
+      if (typeof v === 'number') return new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 86400000).toISOString().slice(0, 10);
+      const s = String(v);
+      return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : s;
+    };
+    const text = (v) => (v == null ? '' : String(v).trim());
+    const data = r.data
+      .filter((d) => text(d.Title) !== '')
+      .filter((d) => text(d.Status) === '' || text(d.Status) === 'Read')
+      .map((d) => ({
+        Title: text(d.Title).replace(/^'/, ''),
+        Author: text(d.Author),
+        Date: iso(d.Date),
+        DateNote: text(d['Date note']).toLowerCase(),
+        ReadAgain: text(d['Read again']),
+        President: text(d.President),
+      }));
+    return {data, columns: ['Title', 'Author', 'Date', 'DateNote', 'ReadAgain', 'President'], truncated: r.truncated, meta: r.meta};
+  },
+});
+
+dash.calc('again', {
+  title: 'Books read again',
+  description: 'Dates listed in each book\'s Read again column.',
+  inputs: ['books'],
+  fn: (books) => {
+    const out = [];
+    for (const b of books) {
+      for (const raw of String(b.ReadAgain || '').split(';')) {
+        const s = raw.trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(s)) out.push({Title: b.Title, Author: b.Author, President: b.President, Date: s, exact: true});
+        else if (/^\d{4}-\d{2}$/.test(s)) out.push({Title: b.Title, Author: b.Author, President: b.President, Date: `${s}-01`, exact: false});
+      }
+    }
+    return out.sort((a, c) => (a.Date < c.Date ? -1 : a.Date > c.Date ? 1 : 0));
+  },
+});
+
+dash.calc('gaps', {
+  title: 'Podcast stretches',
+  description: 'Runs of 4 or more calendar months in a row with no book read or read again.',
+  inputs: ['books', 'again'],
+  fn: (books, again) => {
+    const months = [...new Set(books.concat(again).filter((b) => /^\d{4}-\d{2}/.test(b.Date || '')).map((b) => b.Date.slice(0, 7)))].sort();
+    const toIdx = (s) => Number(s.slice(0, 4)) * 12 + Number(s.slice(5, 7)) - 1;
+    const toMonth = (i) => `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`;
+    const out = [];
+    for (let i = 1; i < months.length; i++) {
+      const a = toIdx(months[i - 1]);
+      const b = toIdx(months[i]);
+      const empty = b - a - 1;
+      if (empty >= 4) out.push({from: toMonth(a + 1), to: toMonth(b - 1), months: empty});
+    }
+    return out;
+  },
+});
+
+dash.calc('byYear', {
+  title: 'Books per year',
+  description: 'How many books are dated in each year.',
+  inputs: ['books'],
+  fn: (books) => {
+    const counts = {};
+    for (const b of books) {
+      if (!/^\d{4}/.test(b.Date || '')) continue;
+      const y = b.Date.slice(0, 4);
+      counts[y] = (counts[y] || 0) + 1;
+    }
+    return Object.keys(counts).sort().map((year) => ({year, books: counts[year]}));
+  },
+});
+
+dash.calc('stats', {
+  title: 'Reading totals',
+  description: 'Counts your books, presidential books and presidents, and finds your first and latest dates and longest podcast stretch.',
+  inputs: ['books', 'gaps'],
+  fn: (books, gaps) => {
+    const dates = books.map((b) => b.Date).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '')).sort();
+    const names = new Set();
+    let presBooks = 0;
+    for (const b of books) {
+      const parts = String(b.President || '').split(/;|\//).map((s) => s.trim().toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ')).filter(Boolean);
+      if (parts.length) presBooks += 1;
+      parts.forEach((p) => names.add(p));
+    }
+    const longest = [...gaps].sort((a, b) => b.months - a.months)[0];
+    return [{
+      books: books.length,
+      presBooks,
+      presidents: names.size,
+      first: dates[0] || null,
+      last: dates[dates.length - 1] || null,
+      longestGap: longest ? longest.months : 0,
+      longestFrom: longest ? longest.from : null,
+      longestTo: longest ? longest.to : null,
+    }];
+  },
+});
+</script>
+
+<script>
+window.rt = (() => {
+  const parse = (s) => new Date(String(s).slice(0, 10).length === 7 ? `${s}-01T00:00:00Z` : `${String(s).slice(0, 10)}T00:00:00Z`);
+  const fDay = d3.utcFormat('%b %-d');
+  const fMon = d3.utcFormat('%b');
+  const fFull = d3.utcFormat('%b %-d, %Y');
+  const fMY = d3.utcFormat('%b %Y');
+  const isApprox = (d) => d.DateNote === 'logged' || d.DateNote === 'estimated';
+  const isEst = (d) => d.DateNote === 'estimated';
+  const monthOnly = (d) => d.DateNote === 'month' || isEst(d);
+  const short = (d) => (monthOnly(d) ? fMon(parse(d.Date)) : fDay(parse(d.Date)));
+  const full = (d) => (monthOnly(d) ? fMY(parse(d.Date)) : fFull(parse(d.Date)));
+  const my = (s) => (s ? fMY(parse(s)) : '—');
+  const enc = (s) => String(s).replace(/%/g, '%25').replace(/&/g, '%26').replace(/=/g, '%3D');
+  const msg = (text) => {
+    const p = document.createElement('p');
+    p.className = 'rt-msg';
+    p.textContent = text;
+    return p;
+  };
+  const span = (cls, text) => {
+    const s = document.createElement('span');
+    s.className = cls;
+    if (text != null) s.textContent = text;
+    return s;
+  };
+  const mark = (el, field, d) => {
+    el.dataset.source = 'books';
+    el.dataset.field = field;
+    el.dataset.where = `Title=${enc(d.Title)}`;
+    return el;
+  };
+  const againDate = (d) => (d.exact ? fFull(parse(d.Date)) : fMY(parse(d.Date)));
+  const fillTip = (tip, d) => {
+    tip.replaceChildren();
+    tip.append(span('rt-tip-t', d.Title));
+    if (d.Author) tip.append(span('rt-tip-m', d.Author));
+    if (d.again) tip.append(span('rt-tip-m', `Read again: ${againDate(d)}`));
+    else tip.append(span('rt-tip-m', isApprox(d) ? (isEst(d) ? `About ${full(d)} (estimated)` : `Logged ${full(d)} (no finish date)`) : full(d)));
+    if (d.President) {
+      const t = span('rt-tag', d.President);
+      t.style.marginTop = '4px';
+      tip.append(t);
+    }
+  };
+  const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const split = (v) => String(v || '').split(/;|\//).map((s) => s.trim()).filter(Boolean);
+  return {parse, isApprox, monthOnly, short, full, my, enc, msg, span, mark, fillTip, norm, split, againDate, fDay, fMon};
+})();
+
+document.querySelectorAll('.rt').forEach((root) => {
+  root.style.setProperty('--rt-c0', dash.colors[0]);
+  root.style.setProperty('--rt-c1', dash.colors[1] || dash.colors[0]);
+});
+
+document.querySelectorAll('.rt-toggle').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const on = btn.getAttribute('aria-pressed') !== 'true';
+    btn.setAttribute('aria-pressed', String(on));
+    document.querySelectorAll('.rt').forEach((root) => root.classList.toggle('is-hl', on));
+  });
+});
+
+dash.onData(() => {
+  const b = dash.data('books');
+  if (b.status !== 'ok') return;
+  const tiles = [...document.querySelectorAll('.rt-pres[data-p]')];
+  const keys = tiles.map((t) => t.dataset.p);
+  const exact = new Set(keys);
+  const alt = new Map();
+  const add = (a, k) => alt.set(a, alt.has(a) && alt.get(a) !== k ? null : k);
+  for (const k of keys) {
+    const p = k.split(' ');
+    add(`${p[0]} ${p[p.length - 1]}`, k);
+    add(p[p.length - 1], k);
+  }
+  const alias = {jfk: 'john f kennedy', lbj: 'lyndon b johnson', fdr: 'franklin d roosevelt', 'teddy roosevelt': 'theodore roosevelt'};
+  const covered = new Set();
+  for (const d of b.data) {
+    for (const raw of rt.split(d.President)) {
+      const n = rt.norm(raw);
+      const p = n.split(' ');
+      const k = exact.has(n) ? n : alias[n] || alt.get(`${p[0]} ${p[p.length - 1]}`) || alt.get(p[p.length - 1]) || null;
+      if (k) covered.add(k);
+    }
+  }
+  tiles.forEach((t) => t.classList.toggle('is-covered', covered.has(t.dataset.p)));
+});
+</script>
+
+<script>
+(() => {
+  const stat = () => {
+    const s = dash.data('stats');
+    return s.status === 'ok' && Array.isArray(s.data) && s.data[0] ? s.data[0] : null;
+  };
+  const txt = (name, f) => dash.draw(name, (el) => {
+    const s = dash.data('stats');
+    el.classList.toggle('dash-skeleton', s.status === 'loading');
+    const r = stat();
+    el.textContent = r ? String(f(r)) : '—';
+  });
+  txt('nBooks', (r) => d3.format(',')(r.books));
+  txt('first', (r) => rt.my(r.first));
+  txt('last', (r) => rt.my(r.last));
+  txt('nPresBooks', (r) => r.presBooks);
+  txt('nPresidents', (r) => r.presidents);
+  txt('gapLen', (r) => r.longestGap);
+  txt('gapSpan', (r) => (r.longestFrom ? `${rt.my(r.longestFrom)} to ${rt.my(r.longestTo)}` : '—'));
+})();
+</script>
+
+<script>
+dash.draw('overview', (el) => {
+  const b = dash.data('books');
+  const g = dash.data('gaps');
+  el.classList.toggle('dash-skeleton', b.status === 'loading');
+  if (b.status !== 'ok') {
+    el.replaceChildren(rt.msg(b.status === 'error' ? 'Couldn’t load your book list.' : '—'));
+    return;
+  }
+  const W = el.clientWidth;
+  if (!W) return;
+  const a = dash.data('again');
+  const firsts = b.data.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.Date || ''));
+  const agains = a.status === 'ok' && Array.isArray(a.data) ? a.data.map((d) => ({...d, again: true})) : [];
+  const rows = firsts.concat(agains).sort((x, y) => d3.ascending(x.Date, y.Date));
+  if (!rows.length) {
+    el.replaceChildren(rt.msg('No dated books yet.'));
+    return;
+  }
+  const gaps = g.status === 'ok' && Array.isArray(g.data) ? g.data : [];
+  const years = d3.range(+rows[0].Date.slice(0, 4), +rows[rows.length - 1].Date.slice(0, 4) + 1);
+  const narrow = W < 560;
+  const left = 40;
+  const right = 2;
+  const top = 18;
+  const colW = (W - left - right) / 12;
+  const dot = narrow ? 6 : 8;
+  const step = dot + 2;
+  const per = Math.max(1, Math.floor((colW - 6) / step));
+  const byYM = d3.group(rows, (d) => d.Date.slice(0, 7));
+  const rowH = new Map();
+  const yTop = new Map();
+  let acc = top;
+  for (const y of years) {
+    let maxN = 0;
+    for (let m = 1; m <= 12; m++) maxN = Math.max(maxN, (byYM.get(`${y}-${String(m).padStart(2, '0')}`) || []).length);
+    const h = Math.max(24, Math.ceil(maxN / per) * step + 10);
+    rowH.set(y, h);
+    yTop.set(y, acc);
+    acc += h;
+  }
+  const H = acc + 2;
+
+  el.replaceChildren();
+  const svg = d3.select(el).append('svg')
+    .attr('class', 'rt-svg')
+    .attr('width', W)
+    .attr('height', H)
+    .attr('viewBox', `0 0 ${W} ${H}`)
+    .attr('role', 'img')
+    .attr('aria-label', `Dot chart of ${firsts.length} books by month from ${years[0]} to ${years[years.length - 1]}, with podcast stretches shaded and presidential books highlighted.`);
+
+  const idx = (s) => Number(s.slice(0, 4)) * 12 + Number(s.slice(5, 7)) - 1;
+  const segs = [];
+  for (const gp of gaps) {
+    let i = idx(gp.from);
+    const j = idx(gp.to);
+    while (i <= j) {
+      const y = Math.floor(i / 12);
+      const end = Math.min(j, y * 12 + 11);
+      if (yTop.has(y)) segs.push({y, m0: i % 12, m1: end % 12});
+      i = end + 1;
+    }
+  }
+  svg.append('g').selectAll('rect').data(segs).join('rect')
+    .attr('class', 'rt-gaprect')
+    .attr('x', (c) => left + c.m0 * colW + 1)
+    .attr('y', (c) => yTop.get(c.y) + 2)
+    .attr('width', (c) => (c.m1 - c.m0 + 1) * colW - 2)
+    .attr('height', (c) => rowH.get(c.y) - 4)
+    .attr('rx', 3);
+  svg.append('g').selectAll('text').data(segs.filter((c) => (c.m1 - c.m0 + 1) * colW >= 72)).join('text')
+    .attr('class', 'rt-gaplabel')
+    .attr('x', (c) => left + ((c.m0 + c.m1 + 1) / 2) * colW)
+    .attr('y', (c) => yTop.get(c.y) + rowH.get(c.y) / 2)
+    .attr('dy', '0.35em')
+    .attr('text-anchor', 'middle')
+    .text('Podcasts');
+  svg.append('g').selectAll('line').data(years.slice(1)).join('line')
+    .attr('class', 'rt-sep')
+    .attr('x1', left).attr('x2', W - right)
+    .attr('y1', (y) => yTop.get(y)).attr('y2', (y) => yTop.get(y));
+  svg.append('g').selectAll('text').data('JFMAMJJASOND'.split('')).join('text')
+    .attr('class', 'rt-axis')
+    .attr('x', (_, i) => left + (i + 0.5) * colW)
+    .attr('y', 10)
+    .attr('text-anchor', 'middle')
+    .text((t) => t);
+  svg.append('g').selectAll('text').data(years).join('text')
+    .attr('class', 'rt-axis')
+    .attr('x', 0)
+    .attr('y', (y) => yTop.get(y) + 5 + dot / 2)
+    .attr('dy', '0.35em')
+    .text((y) => y);
+
+  const pts = [];
+  for (const [ym, list] of byYM) {
+    const y = +ym.slice(0, 4);
+    const m = +ym.slice(5, 7) - 1;
+    const x0 = left + m * colW + (colW - Math.min(per, list.length) * step) / 2 + step / 2;
+    list.forEach((d, i) => pts.push({d, x: x0 + (i % per) * step, y: yTop.get(y) + 5 + dot / 2 + Math.floor(i / per) * step}));
+  }
+  svg.append('g').selectAll('circle').data(pts).join('circle')
+    .attr('class', (p) => `rt-dot${p.d.President ? ' is-pres' : ''}${p.d.again ? ' is-again' : rt.isApprox(p.d) ? ' is-approx' : ''}`)
+    .attr('cx', (p) => p.x)
+    .attr('cy', (p) => p.y)
+    .attr('r', dot / 2 - 0.5);
+
+  const tip = document.createElement('div');
+  tip.className = 'rt-tip';
+  tip.hidden = true;
+  el.append(tip);
+  const del = d3.Delaunay.from(pts, (p) => p.x, (p) => p.y);
+  const node = svg.node();
+  const show = (ev) => {
+    const r = node.getBoundingClientRect();
+    const mx = ((ev.clientX - r.left) * W) / r.width;
+    const my = ((ev.clientY - r.top) * H) / r.height;
+    const p = pts[del.find(mx, my)];
+    if (!p || Math.hypot(p.x - mx, p.y - my) > step * 1.6) {
+      tip.hidden = true;
+      return;
+    }
+    rt.fillTip(tip, p.d);
+    tip.hidden = false;
+    const tw = tip.offsetWidth;
+    const th = tip.offsetHeight;
+    let tx = p.x + 12;
+    if (tx + tw > W) tx = Math.max(0, p.x - 12 - tw);
+    let ty = p.y - th - 8;
+    if (ty < 0) ty = p.y + 12;
+    tip.style.left = `${tx}px`;
+    tip.style.top = `${ty}px`;
+  };
+  node.addEventListener('pointermove', show);
+  node.addEventListener('pointerdown', show);
+  node.addEventListener('pointerleave', (ev) => {
+    if (ev.pointerType === 'mouse') tip.hidden = true;
+  });
+});
+</script>
+
+<script>
+dash.draw('timeline', (el) => {
+  const b = dash.data('books');
+  const g = dash.data('gaps');
+  const yc = dash.data('byYear');
+  el.classList.toggle('dash-skeleton', b.status === 'loading');
+  if (b.status !== 'ok') {
+    el.replaceChildren(rt.msg(b.status === 'error' ? 'Couldn’t load your book list.' : '—'));
+    return;
+  }
+  const books = b.data
+    .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.Date || ''))
+    .sort((x, y) => d3.ascending(x.Date, y.Date) || d3.ascending(x.Title, y.Title));
+  const a = dash.data('again');
+  const agains = a.status === 'ok' && Array.isArray(a.data) ? a.data : [];
+  const gaps = g.status === 'ok' && Array.isArray(g.data) ? g.data : [];
+  const counts = new Map((yc.status === 'ok' && Array.isArray(yc.data) ? yc.data : []).map((r) => [r.year, r.books]));
+  const evs = books.map((d) => ({k: d.Date, d}))
+    .concat(agains.map((d) => ({k: d.Date, again: d})))
+    .concat(gaps.map((x) => ({k: `${x.from}-00`, gap: x})))
+    .sort((a, c) => d3.ascending(a.k, c.k));
+
+  const frag = document.createDocumentFragment();
+  let year = null;
+  let ol = null;
+  for (const ev of evs) {
+    const y = ev.k.slice(0, 4);
+    if (y !== year) {
+      year = y;
+      const sec = document.createElement('div');
+      sec.className = 'rt-year';
+      const h = document.createElement('h3');
+      h.className = 'rt-year-h';
+      h.append(rt.span('', y));
+      if (counts.has(y)) {
+        const n = rt.span('', String(counts.get(y)));
+        n.dataset.source = 'byYear';
+        n.dataset.field = 'books';
+        n.dataset.where = `year=${y}`;
+        const wrap = rt.span('rt-year-n');
+        wrap.append(n, counts.get(y) === 1 ? ' book' : ' books');
+        h.append(wrap);
+      }
+      ol = document.createElement('ol');
+      ol.className = 'rt-items';
+      sec.append(h, ol);
+      frag.append(sec);
+    }
+    if (ev.gap) {
+      const li = document.createElement('li');
+      li.className = 'rt-gap';
+      const n = document.createElement('b');
+      n.textContent = String(ev.gap.months);
+      n.dataset.source = 'gaps';
+      n.dataset.field = 'months';
+      n.dataset.where = `from=${ev.gap.from}`;
+      li.append('Podcast stretch: ', n, ` months with no book, ${rt.my(ev.gap.from)} to ${rt.my(ev.gap.to)}`);
+      ol.append(li);
+      continue;
+    }
+    if (ev.again) {
+      const d = ev.again;
+      const li = document.createElement('li');
+      li.className = `rt-item is-again${d.President ? ' is-pres' : ''}`;
+      const where = `Title=${rt.enc(d.Title)}&Date=${d.Date}`;
+      const dt = rt.span('rt-date', d.exact ? rt.fDay(rt.parse(d.Date)) : rt.fMon(rt.parse(d.Date)));
+      Object.assign(dt.dataset, {source: 'again', field: 'Date', where});
+      const t = rt.span('rt-title', `↻ ${d.Title}`);
+      Object.assign(t.dataset, {source: 'again', field: 'Title', where});
+      const how = rt.span('rt-again', 'read again');
+      const body = rt.span('rt-body');
+      body.append(t, ' ', how);
+      li.append(dt, body);
+      ol.append(li);
+      continue;
+    }
+    const d = ev.d;
+    const li = document.createElement('li');
+    li.className = `rt-item${d.President ? ' is-pres' : ''}${rt.isApprox(d) ? ' is-approx' : ''}`;
+    const dt = rt.mark(rt.span('rt-date', rt.short(d)), 'Date', d);
+    const body = rt.span('rt-body');
+    body.append(rt.mark(rt.span('rt-title', d.Title), 'Title', d));
+    if (d.Author) body.append(' ', rt.mark(rt.span('rt-author', d.Author), 'Author', d));
+    if (d.President) body.append(' ', rt.mark(rt.span('rt-tag', d.President), 'President', d));
+    li.append(dt, body);
+    ol.append(li);
+  }
+  el.replaceChildren(frag);
+});
+</script>
+<script>dash.start();</script>
+</body>
+</html>
