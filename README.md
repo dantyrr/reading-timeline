@@ -1,20 +1,22 @@
 # My reading timeline
 
+**[View the timeline → dantyrr.github.io/reading-timeline](https://dantyrr.github.io/reading-timeline/)**
+
 Every book I've read since 2015, laid out by month. It shows the stretches when I was listening to podcasts instead, and how far I've got toward reading a book about every U.S. president.
 
 ![The reading timeline](docs/screenshot.png)
 
 ## View it
 
-The page reads its data from `data/books.csv`, so it needs to be served rather than opened straight from disk. From this folder:
+The timeline is live at <https://dantyrr.github.io/reading-timeline/>, published by GitHub Pages from the `main` branch.
+
+To run it on your own computer instead: the page reads its data from `data/books.csv`, so it needs to be served rather than opened straight from disk. From this folder:
 
 ```sh
 python3 -m http.server 8000
 ```
 
 Then open <http://localhost:8000>.
-
-To view it from any device, turn on GitHub Pages: **Settings → Pages → Deploy from a branch → `main` / `(root)`**. Pages on a private repository needs a paid GitHub plan.
 
 ## Update it
 
@@ -30,7 +32,7 @@ Everything comes from `data/books.csv`, one row per book:
 | `Status` | `Read` shows on the page. Anything else, such as `Reading`, is skipped. |
 | `President` | The president(s) the book is about, separated by `;`. This lights up their tile. |
 
-Edit the file, commit and push. The page picks it up on the next load.
+Edit the file, commit and push. GitHub Pages republishes within a minute or two.
 
 ## Files
 
