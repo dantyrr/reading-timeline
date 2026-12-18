@@ -27,7 +27,7 @@ Everything comes from `data/books.csv`, one row per book:
 | `Title` | Book title |
 | `Author` | Author(s) |
 | `Date` | When I finished it, as `YYYY-MM-DD`. Books with no date are counted but left off the timeline. |
-| `Date note` | Blank if the date is exact. `month`: only the month is known. `logged`: no finish date, so this is when I logged it. `estimated`: the month is a best guess, so only the month is shown. |
+| `Date note` | Blank if the date is exact. `month`: only the month is known. `logged`: no finish date, so this is when I logged it. `estimated`: the month is a best guess, so only the month is shown. `earlier`: read as a kid, a teen or in college, when exactly I don't know, so it has no date and stays off the timeline. |
 | `Read again` | Dates I read it again, separated by `;`, as `YYYY-MM-DD` or `YYYY-MM`. Each one shows as an open circle. |
 | `Status` | `Read` shows on the page. Anything else, such as `Reading`, is skipped. |
 | `President` | The president(s) the book is about, separated by `;`. This lights up their tile. |
