@@ -2,7 +2,9 @@
 
 **[View the timeline → dantyrr.github.io/reading-timeline](https://dantyrr.github.io/reading-timeline/)**
 
-Every book I've read since 2015, laid out by month. It shows the stretches when I was listening to podcasts instead, and how far I've got toward reading a book about every U.S. president.
+Every book I've read since 2015, laid out by month. It shows the stretches when I was listening to podcasts instead, how far I've got toward reading a book about every U.S. president, and which stretches of history from 1850 to 2025 my history books and biographies cover.
+
+Two switches at the top color the books: one for books about a president, one for books about the American century (any book that covers part of 1900–2000).
 
 ![The reading timeline](docs/screenshot.png)
 
@@ -30,7 +32,11 @@ Everything comes from `data/books.csv`, one row per book:
 | `Date note` | Blank if the date is exact. `month`: only the month is known. `logged`: no finish date, so this is when I logged it. `estimated`: the month is a best guess, so only the month is shown. `earlier`: read as a kid, a teen or in college, when exactly I don't know, so it has no date and stays off the timeline. |
 | `Read again` | Dates I read it again, separated by `;`, as `YYYY-MM-DD` or `YYYY-MM`. Each one shows as an open circle. |
 | `Status` | `Read` shows on the page. Anything else, such as `Reading`, is skipped. |
-| `President` | The president(s) the book is about, separated by `;`. This lights up their tile. |
+| `President` | The president(s) the book is about, separated by `;`. This lights up their tile, and selecting the tile lists the book. |
+| `Covers from` | For history books and biographies: the first year the book covers, such as `1917`. Books with these two years filled in go on the history chart. |
+| `Covers to` | The last year the book covers. Use the same year as `Covers from` for a book about a single year. |
+
+Novels, science, travel and books that span many centuries are left without years, so they stay off the history chart. The chart starts at 1850, so books entirely about earlier times are left off it too.
 
 Edit the file, commit and push. GitHub Pages republishes within a minute or two.
 
