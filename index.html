@@ -124,7 +124,7 @@
         <li class="rt-lg-pres"><span class="rt-sw rt-sw-pres"></span>About a president</li>
         <li class="rt-lg-ac"><span class="rt-sw rt-sw-ac"></span>Covers part of 1900–2000</li>
         <li><span class="rt-sw rt-sw-again"></span>Read again</li>
-        <li><span class="rt-sw rt-sw-gap"></span>Podcast stretch: 4 or more months with no book</li>
+        <li><span class="rt-sw rt-sw-gap"></span>Podcast stretch: months with no book</li>
       </ul>
     </div>
   </header>
@@ -241,6 +241,22 @@ dash.loader('books', {
   },
 });
 
+dash.loader('podcasts', {
+  url: 'data/podcasts.csv',
+  description: 'Reads data/podcasts.csv: extra podcast months, as From and To (YYYY-MM), on top of the ones found automatically.',
+  fn: async ({read}) => {
+    const r = await read.sheet();
+    const ym = (v) => {
+      const m = /^(\d{4})-(\d{2})/.exec(String(v == null ? '' : v).trim());
+      return m ? `${m[1]}-${m[2]}` : null;
+    };
+    const data = r.data
+      .map((d) => ({from: ym(d.From), to: ym(d.To) || ym(d.From)}))
+      .filter((d) => d.from && d.to && d.from <= d.to);
+    return {data, columns: ['from', 'to']};
+  },
+});
+
 dash.calc('again', {
   title: 'Books read again',
   description: 'Dates listed in each book\'s Read again column.',
@@ -260,20 +276,27 @@ dash.calc('again', {
 
 dash.calc('gaps', {
   title: 'Podcast stretches',
-  description: 'Runs of 4 or more calendar months in a row with no book read or read again.',
-  inputs: ['books', 'again'],
-  fn: (books, again) => {
+  description: 'Runs of 4 or more calendar months in a row with no book read or read again, plus the months listed in data/podcasts.csv.',
+  inputs: ['books', 'again', 'podcasts'],
+  fn: (books, again, extra) => {
     const months = [...new Set(books.concat(again).filter((b) => /^\d{4}-\d{2}/.test(b.Date || '')).map((b) => b.Date.slice(0, 7)))].sort();
     const toIdx = (s) => Number(s.slice(0, 4)) * 12 + Number(s.slice(5, 7)) - 1;
     const toMonth = (i) => `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`;
-    const out = [];
+    const pod = new Set();
     for (let i = 1; i < months.length; i++) {
       const a = toIdx(months[i - 1]);
       const b = toIdx(months[i]);
-      const empty = b - a - 1;
-      if (empty >= 4) out.push({from: toMonth(a + 1), to: toMonth(b - 1), months: empty});
+      if (b - a - 1 >= 4) for (let k = a + 1; k < b; k++) pod.add(k);
     }
-    return out;
+    for (const e of extra) for (let k = toIdx(e.from); k <= toIdx(e.to); k++) pod.add(k);
+    const idxs = [...pod].sort((a, b) => a - b);
+    const out = [];
+    for (const k of idxs) {
+      const last = out[out.length - 1];
+      if (last && last.end === k - 1) last.end = k;
+      else out.push({start: k, end: k});
+    }
+    return out.map((r) => ({from: toMonth(r.start), to: toMonth(r.end), months: r.end - r.start + 1}));
   },
 });
 
@@ -666,7 +689,8 @@ dash.draw('timeline', (el) => {
       n.dataset.source = 'gaps';
       n.dataset.field = 'months';
       n.dataset.where = `from=${ev.gap.from}`;
-      li.append('Podcast stretch: ', n, ` months with no book, ${rt.my(ev.gap.from)} to ${rt.my(ev.gap.to)}`);
+      if (ev.gap.months === 1) li.append(`Podcast month: no book in ${rt.my(ev.gap.from)}`);
+      else li.append('Podcast stretch: ', n, ` months with no book, ${rt.my(ev.gap.from)} to ${rt.my(ev.gap.to)}`);
       ol.append(li);
       continue;
     }

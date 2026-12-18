@@ -37,6 +37,8 @@ Everything comes from `data/books.csv`, one row per book:
 | `Covers to` | The last year the book covers. Use the same year as `Covers from` for a book about a single year. |
 | `Caveat` | `yikes`: books in a row with this get a bracket and a "yikes" in the book list. `not endorsed`: gets a "read, not endorsed" tag. Both say "Read, not endorsed" when you point at the book in the charts. |
 
+Podcast stretches are found automatically wherever 4 or more months in a row have no book. To mark shorter ones, add a row to `data/podcasts.csv` with the first and last month, as `YYYY-MM`.
+
 Novels, science, travel and books that span many centuries are left without years, so they stay off the history chart. The chart starts at 1850, so books entirely about earlier times are left off it too.
 
 Edit the file, commit and push. GitHub Pages republishes within a minute or two.
