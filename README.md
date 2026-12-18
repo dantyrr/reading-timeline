@@ -35,6 +35,7 @@ Everything comes from `data/books.csv`, one row per book:
 | `President` | The president(s) the book is about, separated by `;`. This lights up their tile, and selecting the tile lists the book. |
 | `Covers from` | For history books and biographies: the first year the book covers, such as `1917`. Books with these two years filled in go on the history chart. |
 | `Covers to` | The last year the book covers. Use the same year as `Covers from` for a book about a single year. |
+| `Caveat` | `yikes`: books in a row with this get a bracket and a "yikes" in the book list. `not endorsed`: gets a "read, not endorsed" tag. Both say "Read, not endorsed" when you point at the book in the charts. |
 
 Novels, science, travel and books that span many centuries are left without years, so they stay off the history chart. The chart starts at 1850, so books entirely about earlier times are left off it too.
 

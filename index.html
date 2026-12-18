@@ -101,6 +101,11 @@
 .rt-author{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
 .rt-tag{display:inline-block;font-size:var(--cds-font-size-caption);padding:0 7px;border-radius:999px;border:1px solid var(--rt-c1);color:var(--color-fg);white-space:nowrap}
 .rt:not(.is-hl) .rt-tag{display:none}
+.rt-yikes{display:flex;align-items:stretch;gap:8px}
+.rt-yikes-items{list-style:none;margin:0;padding:0;flex:0 1 auto;min-width:0}
+.rt-yikes-br{flex:none;width:8px;margin:5px 0;border:1.5px solid var(--color-fg-muted);border-left:0;border-radius:0 6px 6px 0}
+.rt-yikes-w{align-self:center;font-size:var(--cds-font-size-caption);font-style:italic;color:var(--color-fg-muted);white-space:nowrap}
+.rt-caveat{display:inline-block;font-size:var(--cds-font-size-caption);padding:0 7px;border-radius:999px;border:1px dashed var(--color-fg-muted);color:var(--color-fg-muted);white-space:nowrap}
 .rt-gap{margin:6px 0 6px -14px;padding:8px 12px;border-radius:var(--cds-radius);background:var(--rt-gap);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
 .rt-gap b{font-weight:var(--cds-font-weight-medium);color:var(--color-fg)}
 </style>
@@ -201,9 +206,9 @@
 <script src="js/dash.js"></script>
 <script>
 dash.loader('books', {
-  description: 'Reads data/books.csv: title, author, date, date note, read-again dates, president and the years each book covers, for each book marked Read.',
+  description: 'Reads data/books.csv: title, author, date, date note, read-again dates, president, the years each book covers and any caveat, for each book marked Read.',
   fn: async ({answer, read}) => {
-    const r = await read.sheet(answer, {columns: ['Title', 'Author', 'Date', 'Date note', 'Read again', 'Status', 'President', 'Covers from', 'Covers to']});
+    const r = await read.sheet(answer, {columns: ['Title', 'Author', 'Date', 'Date note', 'Read again', 'Status', 'President', 'Covers from', 'Covers to', 'Caveat']});
     const iso = (v) => {
       if (v == null || v === '') return null;
       if (v instanceof Date) return v.toISOString().slice(0, 10);
@@ -229,9 +234,10 @@ dash.loader('books', {
         President: text(d.President),
         From: year(d['Covers from']),
         To: year(d['Covers to']),
+        Caveat: text(d.Caveat).toLowerCase(),
       }))
       .map((d) => ({...d, AC: d.From != null && d.To != null && d.From <= 2000 && d.To >= 1900}));
-    return {data, columns: ['Title', 'Author', 'Date', 'DateNote', 'ReadAgain', 'President', 'From', 'To', 'AC'], truncated: r.truncated, meta: r.meta};
+    return {data, columns: ['Title', 'Author', 'Date', 'DateNote', 'ReadAgain', 'President', 'From', 'To', 'AC', 'Caveat'], truncated: r.truncated, meta: r.meta};
   },
 });
 
@@ -353,6 +359,7 @@ window.rt = (() => {
     if (d.again) tip.append(span('rt-tip-m', `Read again: ${againDate(d)}`));
     else tip.append(span('rt-tip-m', d.Date ? `Read ${full(d)}` : 'Read, date unknown'));
     if (!d.again && d.From != null) tip.append(span('rt-tip-m', `Covers ${covers(d)}`));
+    if (!d.again && d.Caveat) tip.append(span('rt-tip-m', 'Read, not endorsed'));
     if (d.President) {
       const t = span('rt-tag', d.President);
       t.style.marginTop = '4px';
@@ -626,8 +633,10 @@ dash.draw('timeline', (el) => {
   const frag = document.createDocumentFragment();
   let year = null;
   let ol = null;
+  let yikes = null;
   for (const ev of evs) {
     const y = ev.k.slice(0, 4);
+    if (!ev.d || ev.d.Caveat !== 'yikes' || y !== year) yikes = null;
     if (y !== year) {
       year = y;
       const sec = document.createElement('div');
@@ -685,8 +694,23 @@ dash.draw('timeline', (el) => {
     body.append(rt.mark(rt.span('rt-title', d.Title), 'Title', d));
     if (d.Author) body.append(' ', rt.mark(rt.span('rt-author', d.Author), 'Author', d));
     if (d.President) body.append(' ', rt.mark(rt.span('rt-tag', d.President), 'President', d));
+    if (d.Caveat === 'not endorsed') body.append(' ', rt.mark(rt.span('rt-caveat', 'read, not endorsed'), 'Caveat', d));
     li.append(dt, body);
-    ol.append(li);
+    if (d.Caveat === 'yikes') {
+      if (!yikes) {
+        const group = document.createElement('li');
+        group.className = 'rt-yikes';
+        yikes = document.createElement('ol');
+        yikes.className = 'rt-yikes-items';
+        const br = rt.span('rt-yikes-br');
+        br.setAttribute('aria-hidden', 'true');
+        group.append(yikes, br, rt.span('rt-yikes-w', 'yikes'));
+        ol.append(group);
+      }
+      yikes.append(li);
+    } else {
+      ol.append(li);
+    }
   }
   el.replaceChildren(frag);
 });
